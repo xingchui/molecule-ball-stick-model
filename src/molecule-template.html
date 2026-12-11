@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分子球棍模型 · 人教版选择性必修二 / 选择性必修三</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --panel: #ffffff;
+    --ink: #1f2937;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --accent: #0d9488;
+    --accent2: #d97706;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  #app { height: 100%; display: flex; flex-direction: column; padding: 14px; gap: 10px; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: .2px; }
+  header p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .group {
+    display: flex; gap: 2px; align-items: center; padding: 4px;
+    background: #f1f5f9; border: 1px solid var(--line); border-radius: 10px;
+  }
+  .group-label { font-size: 12px; font-weight: 500; color: var(--muted); padding: 0 8px; }
+  select {
+    font: inherit; font-size: 13px; font-weight: 500; height: 34px;
+    padding: 0 30px 0 11px; min-width: 132px;
+    border: 1px solid #cbd5e1; border-radius: 8px; background-color: #fff;
+    color: var(--ink); cursor: pointer; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 12px 12px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select:hover { border-color: var(--accent); }
+  select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #dynamicBtn {
+    font: inherit; font-size: 13px; font-weight: 500; height: 34px; padding: 0 14px;
+    border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--ink);
+    cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+  }
+  #dynamicBtn:hover { border-color: var(--accent); color: var(--accent); }
+  #dynamicBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #dynamicBtn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #moleculeSelect { width: 150px; }
+  #modeSelect { width: 140px; }
+  #analysisSelect { width: 128px; }
+  .main { flex: 1; min-height: 0; display: flex; gap: 12px; }
+  #viewport {
+    flex: 1; min-width: 0; position: relative; background: #f1f5f9;
+    border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  }
+  #viewport canvas { display: block; width: 100%; height: 100%; }
+  .badge {
+    position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted);
+    background: rgba(255,255,255,.92); border: 1px solid var(--line);
+    padding: 5px 9px; border-radius: 6px; pointer-events: none;
+  }
+  aside {
+    width: 290px; flex: none; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px; overflow: auto;
+  }
+  aside h2 { font-size: 15px; font-weight: 600; margin: 0 0 14px; }
+  .section-title {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    margin: 16px 0 8px; padding-top: 12px; border-top: 1px dashed var(--line);
+  }
+  .row { margin-bottom: 12px; }
+  .row .k { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .row .v {
+    font-size: 14px; font-weight: 600; line-height: 1.6; word-break: break-all;
+    font-family: "Cambria Math", "Times New Roman", "Microsoft YaHei", sans-serif;
+  }
+  .result {
+    font-size: 13px; line-height: 1.75; background: #fff8ed;
+    border: 1px solid #fde3bd; border-radius: 8px; padding: 9px 10px;
+  }
+  .result b { color: #b45309; }
+  .tip { color: #b45309; }
+  .legend { display: flex; flex-wrap: wrap; gap: 7px 14px; font-size: 12px; color: var(--muted); }
+  .dot {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    border: 1px solid rgba(15, 23, 42, .18); margin-right: 5px; vertical-align: -1px;
+  }
+  .help { font-size: 12px; color: var(--muted); line-height: 1.7; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>分子球棍模型</h1>
+    <p>人教版高中化学选择性必修二（物质结构与性质）· 选择性必修三（有机化学基础） · 离线演示（拖拽旋转，滚轮缩放）</p>
+  </header>
+  <div class="toolbar">
+    <div class="group"><span class="group-label">分子</span><select id="moleculeSelect"></select></div>
+    <div class="group"><span class="group-label">模型</span><select id="modeSelect">
+      <option value="ball">球棍模型</option>
+      <option value="space">空间填充模型</option>
+    </select></div>
+    <div class="group"><span class="group-label">分析</span><select id="analysisSelect">
+      <option value="off">关闭</option>
+      <option value="coplanar">最多共面</option>
+      <option value="collinear">最多共直线</option>
+      <option value="invariant">一定共面</option>
+    </select></div>
+    <button id="dynamicBtn" type="button">动态演示</button>
+  </div>
+  <div class="main">
+    <div id="viewport"><div class="badge">左键拖拽旋转 · 滚轮缩放</div></div>
+    <aside>
+      <h2>分子信息</h2>
+      <div class="row"><div class="k">名称</div><div class="v" id="infoName">—</div></div>
+      <div class="row"><div class="k">类别</div><div class="v" id="infoCategory">—</div></div>
+      <div class="row"><div class="k">分子式</div><div class="v" id="infoFormula">—</div></div>
+      <div class="row"><div class="k">结构简式</div><div class="v" id="infoStructural">—</div></div>
+      <div class="section-title">共面 / 共线 / 一定共面分析</div>
+      <div class="result" id="analysisText">共面 / 共线 / 一定共面分析：未开启</div>
+      <div class="section-title">元素配色（CPK）</div>
+      <div class="legend">
+        <span><i class="dot" style="background:#2f2f2f"></i>C 碳</span>
+        <span><i class="dot" style="background:#e2e8f0"></i>H 氢</span>
+        <span><i class="dot" style="background:#d93025"></i>O 氧</span>
+        <span><i class="dot" style="background:#1a73e8"></i>N 氮</span>
+        <span><i class="dot" style="background:#f2b705"></i>S 硫</span>
+        <span><i class="dot" style="background:#e8710a"></i>P 磷</span>
+        <span><i class="dot" style="background:#2e9e5b"></i>Cl 氯</span>
+        <span><i class="dot" style="background:#60d060"></i>F 氟</span>
+        <span><i class="dot" style="background:#ffb5a5"></i>B 硼</span>
+        <span><i class="dot" style="background:#c2ff00"></i>Be 铍</span>
+      </div>
+      <div class="section-title">操作</div>
+      <div class="help">在模型上按住左键拖拽可旋转，滚轮可缩放。分析结果中的 C1、H2 等编号与模型中的原子一一对应。</div>
+    </aside>
+  </div>
+</div>
+<script>/*__THREE_JS__*/</script>
+<script>
+(function () {
+  'use strict';
+
+  // ---------- 元素数据：颜色（CPK）、球半径、范德华半径、原子序数 ----------
+  var ELEMENT = {
+    C:  { color: 0x2f2f2f, ball: 0.34, vdw: 1.70, z: 6 },
+    H:  { color: 0xe2e8f0, ball: 0.26, vdw: 1.20, z: 1 },
+    B:  { color: 0xffb5a5, ball: 0.36, vdw: 1.92, z: 5 },
+    Be: { color: 0xc2ff00, ball: 0.34, vdw: 1.53, z: 4 },
+    O:  { color: 0xd93025, ball: 0.34, vdw: 1.52, z: 8 },
+    N:  { color: 0x1a73e8, ball: 0.34, vdw: 1.55, z: 7 },
+    S:  { color: 0xf2b705, ball: 0.38, vdw: 1.80, z: 16 },
+    P:  { color: 0xe8710a, ball: 0.38, vdw: 1.80, z: 15 },
+    Cl: { color: 0x2e9e5b, ball: 0.38, vdw: 1.75, z: 17 },
+    F:  { color: 0x60d060, ball: 0.34, vdw: 1.47, z: 9 },
+    Br: { color: 0x9b2c2c, ball: 0.40, vdw: 1.85, z: 35 },
+    I:  { color: 0x7030a0, ball: 0.42, vdw: 1.98, z: 53 }
+  };
+
+  // ---------- 分子数据 ----------
+  // 坐标单位：Å。bonds 中第三项为键级（1 单键，2 双键，3 三键）。
+  // 新增分子：只需往 MOLECULES 里追加一项，并提供 category / atoms / bonds 即可。
+  // category 对应下方 CATEGORIES 中的类别，用于分子下拉菜单分组。
+  function ringAtoms(radius, z) {
+    var out = [];
+    for (var i = 0; i < 6; i++) {
+      var a = i * Math.PI / 3;
+      out.push({ el: 'C', x: radius * Math.cos(a), y: radius * Math.sin(a), z: z });
+    }
+    return out;
+  }
+  function ringHydrogens(radius, z) {
+    var out = [];
+    for (var i = 0; i < 6; i++) {
+      var a = i * Math.PI / 3;
+      out.push({ el: 'H', x: radius * Math.cos(a), y: radius * Math.sin(a), z: z });
+    }
+    return out;
+  }
+  var benzeneAtoms = ringAtoms(1.39, 0).concat(ringHydrogens(2.48, 0));
+
+  // ---------- 几何构造辅助：用理想键长键角生成氢原子位置 ----------
+  function V2(p) { return new THREE.Vector3(p.x, p.y, p.z); }
+  function P2(v) { return { x: v.x, y: v.y, z: v.z }; }
+  function dirBetween(a, b) { return V2(b).sub(V2(a)).normalize(); }
+  function perpPair(u) {
+    var ref = Math.abs(u.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    var b = new THREE.Vector3().crossVectors(u, ref).normalize();
+    return [b, new THREE.Vector3().crossVectors(u, b).normalize()];
+  }
+  // sp3 碳上连 1 个邻居时的 3 个氢（如 CH3）
+  // planeNormal：若给出参考平面法向量，则旋转甲基使其中一个氢落在该平面内
+  // （三个 C—H 方位角相差 120°，一个过 C—C 轴的平面最多只包含一个 C—H）。
+  function hOnCH3(center, neighbor, len, planeNormal) {
+    var u = dirBetween(center, neighbor), b, c;
+    if (planeNormal) {
+      var n = new THREE.Vector3(planeNormal[0], planeNormal[1], planeNormal[2]);
+      b = new THREE.Vector3().crossVectors(n, u);
+      if (b.lengthSq() < 1e-8) b = perpPair(u)[0];
+      else b.normalize();
+      c = new THREE.Vector3().crossVectors(u, b).normalize();
+    } else {
+      var bc = perpPair(u);
+      b = bc[0]; c = bc[1];
+    }
+    var out = [];
+    var r = len * 2 * Math.sqrt(2) / 3;
+    for (var k = 0; k < 3; k++) {
+      var a = k * 2 * Math.PI / 3;
+      out.push(P2(V2(center).addScaledVector(u, -len / 3)
+        .addScaledVector(b, r * Math.cos(a)).addScaledVector(c, r * Math.sin(a))));
+    }
+    return out;
+  }
+  // sp3 碳上连 2 个邻居时的 2 个氢（如 CH2）
+  function hOnCH2sp3(center, n1, n2, len) {
+    var u = dirBetween(center, n1), v = dirBetween(center, n2);
+    var a = u.clone().add(v).normalize();
+    var b = new THREE.Vector3().crossVectors(u, v).normalize();
+    return [-1, 1].map(function (s) {
+      return P2(V2(center).addScaledVector(a, -len / Math.sqrt(3))
+        .addScaledVector(b, s * len * Math.sqrt(2 / 3)));
+    });
+  }
+  // 羟基氢：C—O—H 键角约 108.5°；planeNormal 存在时把 O—H 旋入该平面
+  function hOnO(centerO, neighborC, len, planeNormal) {
+    var u = dirBetween(centerO, neighborC);
+    var side;
+    if (planeNormal) {
+      var n = new THREE.Vector3(planeNormal[0], planeNormal[1], planeNormal[2]);
+      side = new THREE.Vector3().crossVectors(n, u);
+      if (side.lengthSq() < 1e-8) side = perpPair(u)[0];
+      else side.normalize();
+    } else {
+      side = perpPair(u)[0];
+    }
+    var ang = 108.5 * Math.PI / 180;
+    return P2(V2(centerO).addScaledVector(u, len * Math.cos(ang))
+      .addScaledVector(side, len * Math.sin(ang)));
+  }
+  function B() { this.atoms = []; this.bonds = []; }
+  B.prototype.a = function (el, p) {
+    this.atoms.push({ el: el, x: p.x, y: p.y, z: p.z });
+    return this.atoms.length - 1;
+  };
+  B.prototype.b = function (i, j, order) { this.bonds.push([i, j, order || 1]); };
+  B.prototype.h3 = function (c, n, planeNormal) {
+    hOnCH3(this.atoms[c], this.atoms[n], 1.09, planeNormal).forEach(function (p) {
+      var h = this.a('H', p);
+      this.b(c, h, 1);
+    }, this);
+  };
+  B.prototype.h2sp3 = function (c, n1, n2) {
+    hOnCH2sp3(this.atoms[c], this.atoms[n1], this.atoms[n2], 1.09).forEach(function (p) {
+      var h = this.a('H', p);
+      this.b(c, h, 1);
+    }, this);
+  };
+  B.prototype.hO = function (o, c, planeNormal) {
+    var h = this.a('H', hOnO(this.atoms[o], this.atoms[c], 0.96, planeNormal));
+    this.b(o, h, 1);
+  };
+  function mol(name, category, formula, structural, normal, b) {
+    return { name: name, category: category, formula: formula, structural: structural,
+      normal: normal, atoms: b.atoms, bonds: b.bonds };
+  }
+  var AXIS = 35.26 * Math.PI / 180;           // 烷烃锯齿链：键与主轴夹角
+  var CHAIN = { x: 1.54 * Math.cos(AXIS), y: 1.54 * Math.sin(AXIS) };
+  function chainNext(p, up) {
+    return { x: p.x + CHAIN.x, y: p.y + (up ? CHAIN.y : -CHAIN.y), z: p.z };
+  }
+  // 对称折线形分子的两个端点（中心在原点，键长为 len，夹角为 angleDeg）
+  function bent2(len, angleDeg) {
+    var half = angleDeg * Math.PI / 360;
+    var x = len * Math.sin(half), y = -len * Math.cos(half);
+    return [{ x: x, y: y, z: 0 }, { x: -x, y: y, z: 0 }];
+  }
+
+  var MOLECULES = {
+    methane: {
+      name: '甲烷',
+      category: '烷烃',
+      formula: 'CH₄',
+      structural: 'CH₄',
+      normal: null,
+      atoms: [
+        { el: 'C', x: 0,      y: 0,      z: 0 },
+        { el: 'H', x: 0.6293, y: 0.6293, z: 0.6293 },
+        { el: 'H', x: 0.6293, y: -0.6293, z: -0.6293 },
+        { el: 'H', x: -0.6293, y: 0.6293, z: -0.6293 },
+        { el: 'H', x: -0.6293, y: -0.6293, z: 0.6293 }
+      ],
+      bonds: [[0,1,1], [0,2,1], [0,3,1], [0,4,1]]
+    },
+    ethylene: {
+      name: '乙烯',
+      category: '烯烃',
+      formula: 'C₂H₄',
+      structural: 'CH₂=CH₂',
+      normal: [0, 0, 1],
+      atoms: [
+        { el: 'C', x: -0.67,  y: 0,      z: 0 },
+        { el: 'C', x: 0.67,   y: 0,      z: 0 },
+        { el: 'H', x: -1.21,  y: 0.9353, z: 0 },
+        { el: 'H', x: -1.21,  y: -0.9353, z: 0 },
+        { el: 'H', x: 1.21,   y: 0.9353, z: 0 },
+        { el: 'H', x: 1.21,   y: -0.9353, z: 0 }
+      ],
+      bonds: [[0,1,2], [0,2,1], [0,3,1], [1,4,1], [1,5,1]]
+    },
+    benzene: {
+      name: '苯',
+      category: '芳香烃',
+      formula: 'C₆H₆',
+      structural: '苯环（凯库勒式：单双键交替）',
+      normal: [0, 0, 1],
+      atoms: benzeneAtoms,
+      bonds: [
+        [0,1,2], [1,2,1], [2,3,2], [3,4,1], [4,5,2], [5,0,1],
+        [0,6,1], [1,7,1], [2,8,1], [3,9,1], [4,10,1], [5,11,1]
+      ]
+    },
+
+    ethane: (function () {
+      var b = new B();
+      var c1 = b.a('C', { x: 0, y: 0, z: 0 });
+      var c2 = b.a('C', { x: 1.54, y: 0, z: 0 });
+      b.b(c1, c2); b.h3(c1, c2, [0, 0, 1]); b.h3(c2, c1, [0, 0, 1]);
+      return mol('乙烷', '烷烃', 'C₂H₆', 'CH₃CH₃', null, b);
+    })(),
+
+    propane: (function () {
+      var b = new B();
+      var p2 = chainNext({ x: 0, y: 0, z: 0 }, true);
+      var p3 = chainNext(p2, false);
+      var c1 = b.a('C', { x: 0, y: 0, z: 0 });
+      var c2 = b.a('C', p2);
+      var c3 = b.a('C', p3);
+      b.b(c1, c2); b.b(c2, c3);
+      b.h3(c1, c2, [0, 0, 1]); b.h3(c3, c2, [0, 0, 1]); b.h2sp3(c2, c1, c3);
+      return mol('丙烷', '烷烃', 'C₃H₈', 'CH₃CH₂CH₃', null, b);
+    })(),
+
+    acetylene: (function () {
+      var b = new B();
+      var c1 = b.a('C', { x: -0.60, y: 0, z: 0 });
+      var c2 = b.a('C', { x: 0.60, y: 0, z: 0 });
+      var h1 = b.a('H', { x: -1.66, y: 0, z: 0 });
+      var h2 = b.a('H', { x: 1.66, y: 0, z: 0 });
+      b.b(c1, c2, 3); b.b(c1, h1); b.b(c2, h2);
+      return mol('乙炔', '炔烃', 'C₂H₂', 'HC≡CH', null, b);
+    })(),
+
+    propene: (function () {
+      var b = new B();
+      var c1 = b.a('C', { x: -0.67, y: 0, z: 0 });
+      var c2 = b.a('C', { x: 0.67, y: 0, z: 0 });
+      b.b(c1, c2, 2);
+      var h1 = b.a('H', { x: -1.21, y: 0.9353, z: 0 });
+      var h2 = b.a('H', { x: -1.21, y: -0.9353, z: 0 });
+      var cm = b.a('C', { x: 1.42, y: 1.299, z: 0 });
+      var h3 = b.a('H', { x: 1.21, y: -0.9353, z: 0 });
+      b.b(c1, h1); b.b(c1, h2); b.b(c2, h3);
+      b.b(c2, cm); b.h3(cm, c2, [0, 0, 1]);
+      return mol('丙烯', '烯烃', 'C₃H₆', 'CH₂=CHCH₃', [0, 0, 1], b);
+    })(),
+
+    butadiene: (function () {
+      var b = new B();
+      // s-trans 构象，四个碳均为 sp²，整分子共平面
+      var c1 = b.a('C', { x: 0, y: 0, z: 0 });
+      var c2 = b.a('C', { x: 1.34, y: 0, z: 0 });
+      var c3 = b.a('C', { x: 2.07, y: 1.264, z: 0 });
+      var c4 = b.a('C', { x: 3.41, y: 1.264, z: 0 });
+      var h11 = b.a('H', { x: -0.54, y: 0.9353, z: 0 });
+      var h12 = b.a('H', { x: -0.54, y: -0.9353, z: 0 });
+      var h2 = b.a('H', { x: 1.88, y: -0.9353, z: 0 });
+      var h3 = b.a('H', { x: 1.53, y: 2.199, z: 0 });
+      var h41 = b.a('H', { x: 3.95, y: 2.199, z: 0 });
+      var h42 = b.a('H', { x: 3.95, y: 0.3287, z: 0 });
+      b.b(c1, c2, 2); b.b(c2, c3); b.b(c3, c4, 2);
+      b.b(c1, h11); b.b(c1, h12); b.b(c2, h2);
+      b.b(c3, h3); b.b(c4, h41); b.b(c4, h42);
+      return mol('1,3-丁二烯', '二烯烃', 'C₄H₆', 'CH₂=CH—CH=CH₂', [0, 0, 1], b);
+    })(),
+
+    cyclohexaneChair: (function () {
+      var b = new B(), cs = [], i;
+      for (i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        cs.push(b.a('C', {
+          x: 1.52 * Math.cos(a), y: 1.52 * Math.sin(a), z: (i % 2 === 0 ? 0.25 : -0.25)
+        }));
+      }
+      for (i = 0; i < 6; i++) b.b(cs[i], cs[(i + 1) % 6]);
+      for (i = 0; i < 6; i++) b.h2sp3(cs[i], cs[(i + 5) % 6], cs[(i + 1) % 6]);
+      return mol('环己烷（椅式）', '环烷烃', 'C₆H₁₂', '六元环（椅式构象）', null, b);
+    })(),
+
+    cyclohexaneBoat: (function () {
+      var b = new B(), cs = [], i;
+      for (i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        cs.push(b.a('C', {
+          x: 1.52 * Math.cos(a), y: 1.52 * Math.sin(a), z: (i === 0 || i === 3 ? 0.25 : -0.25)
+        }));
+      }
+      for (i = 0; i < 6; i++) b.b(cs[i], cs[(i + 1) % 6]);
+      for (i = 0; i < 6; i++) b.h2sp3(cs[i], cs[(i + 5) % 6], cs[(i + 1) % 6]);
+      return mol('环己烷（船式）', '环烷烃', 'C₆H₁₂', '六元环（船式构象）', null, b);
+    })(),
+
+    toluene: (function () {
+      var b = new B(), cs = [], i, a;
+      for (i = 0; i < 6; i++) {
+        a = i * Math.PI / 3;
+        cs.push(b.a('C', { x: 1.39 * Math.cos(a), y: 1.39 * Math.sin(a), z: 0 }));
+      }
+      for (i = 0; i < 6; i++) b.b(cs[i], cs[(i + 1) % 6], i % 2 === 0 ? 2 : 1);
+      for (i = 1; i < 6; i++) {
+        a = i * Math.PI / 3;
+        var h = b.a('H', { x: 2.48 * Math.cos(a), y: 2.48 * Math.sin(a), z: 0 });
+        b.b(cs[i], h);
+      }
+      var cm = b.a('C', { x: 2.90, y: 0, z: 0 });
+      b.b(cs[0], cm); b.h3(cm, cs[0], [0, 0, 1]);
+      return mol('甲苯', '芳香烃', 'C₇H₈', 'C₆H₅CH₃', [0, 0, 1], b);
+    })(),
+
+    bromoethane: (function () {
+      var b = new B();
+      var p2 = chainNext({ x: 0, y: 0, z: 0 }, true);
+      var c1 = b.a('C', { x: 0, y: 0, z: 0 });
+      var c2 = b.a('C', p2);
+      var br = b.a('Br', {
+        x: p2.x + 1.94 * Math.cos(AXIS), y: p2.y - 1.94 * Math.sin(AXIS), z: 0
+      });
+      b.b(c1, c2); b.b(c2, br);
+      b.h3(c1, c2, [0, 0, 1]); b.h2sp3(c2, c1, br);
+      return mol('溴乙烷', '卤代烃', 'C₂H₅Br', 'CH₃CH₂Br', null, b);
+    })(),
+
+    methanol: (function () {
+      var b = new B();
+      var c = b.a('C', { x: 0, y: 0, z: 0 });
+      var o = b.a('O', { x: 1.43, y: 0, z: 0 });
+      b.b(c, o); b.h3(c, o, [0, 0, 1]); b.hO(o, c);
+      return mol('甲醇', '醇', 'CH₃OH', 'CH₃OH', [0, 0, 1], b);
+    })(),
+
+    ethanol: (function () {
+      var b = new B();
+      var p2 = chainNext({ x: 0, y: 0, z: 0 }, true);
+      var c1 = b.a('C', { x: 0, y: 0, z: 0 });
+      var c2 = b.a('C', p2);
+      var o = b.a('O', {
+        x: p2.x + 1.43 * Math.cos(AXIS), y: p2.y - 1.43 * Math.sin(AXIS), z: 0
+      });
+      b.b(c1, c2); b.b(c2, o);
+      b.h3(c1, c2, [0, 0, 1]); b.h2sp3(c2, c1, o); b.hO(o, c2);
+      return mol('乙醇', '醇', 'C₂H₆O', 'CH₃CH₂OH', [0, 0, 1], b);
+    })(),
+
+    ethyleneGlycol: (function () {
+      var b = new B();
+      var p1 = { x: 0, y: 0, z: 0 };
+      var p2 = chainNext(p1, true);
+      var c1 = b.a('C', p1), c2 = b.a('C', p2);
+      var o1 = b.a('O', {
+        x: p1.x - 1.43 * Math.cos(AXIS), y: p1.y + 1.43 * Math.sin(AXIS), z: 0
+      });
+      var o2 = b.a('O', {
+        x: p2.x + 1.43 * Math.cos(AXIS), y: p2.y - 1.43 * Math.sin(AXIS), z: 0
+      });
+      b.b(c1, c2); b.b(c1, o1); b.b(c2, o2);
+      b.h2sp3(c1, c2, o1); b.h2sp3(c2, c1, o2);
+      b.hO(o1, c1); b.hO(o2, c2);
+      return mol('乙二醇', '醇', 'C₂H₆O₂', 'HOCH₂CH₂OH', [0, 0, 1], b);
+    })(),
+
+    acetaldehyde: (function () {
+      var b = new B();
+      var c = b.a('C', { x: 0, y: 0, z: 0 });
+      var o = b.a('O', { x: 1.23, y: 0, z: 0 });
+      var cm = b.a('C', { x: -0.75, y: 1.299, z: 0 });
+      var h = b.a('H', { x: -0.54, y: -0.9353, z: 0 });
+      b.b(c, o, 2); b.b(c, cm); b.b(c, h); b.h3(cm, c, [0, 0, 1]);
+      return mol('乙醛', '醛', 'C₂H₄O', 'CH₃CHO', [0, 0, 1], b);
+    })(),
+
+    acetone: (function () {
+      var b = new B();
+      var c = b.a('C', { x: 0, y: 0, z: 0 });
+      var o = b.a('O', { x: 1.23, y: 0, z: 0 });
+      var cm1 = b.a('C', { x: -0.75, y: 1.299, z: 0 });
+      var cm2 = b.a('C', { x: -0.75, y: -1.299, z: 0 });
+      b.b(c, o, 2); b.b(c, cm1); b.b(c, cm2);
+      b.h3(cm1, c, [0, 0, 1]); b.h3(cm2, c, [0, 0, 1]);
+      return mol('丙酮', '酮', 'C₃H₆O', 'CH₃COCH₃', [0, 0, 1], b);
+    })(),
+
+    aceticAcid: (function () {
+      var b = new B();
+      var c = b.a('C', { x: 0, y: 0, z: 0 });
+      var o1 = b.a('O', { x: 1.23, y: 0, z: 0 });
+      var o2 = b.a('O', { x: -0.68, y: 1.178, z: 0 });
+      var cm = b.a('C', { x: -0.75, y: -1.299, z: 0 });
+      b.b(c, o1, 2); b.b(c, o2); b.b(c, cm);
+      b.hO(o2, c); b.h3(cm, c, [0, 0, 1]);
+      return mol('乙酸', '羧酸', 'C₂H₄O₂', 'CH₃COOH', [0, 0, 1], b);
+    })(),
+
+    ethylAcetate: (function () {
+      var b = new B();
+      var c = b.a('C', { x: 0, y: 0, z: 0 });
+      var o1 = b.a('O', { x: 1.23, y: 0, z: 0 });
+      var cm1 = b.a('C', { x: -0.75, y: 1.299, z: 0 });
+      var o2Pos = { x: -0.68, y: -1.178, z: 0 };
+      var c2Pos = { x: o2Pos.x + 0.715, y: o2Pos.y - 1.238, z: 0 };
+      var o2 = b.a('O', o2Pos);
+      var c2 = b.a('C', c2Pos);
+      var cm2 = b.a('C', {
+        x: c2Pos.x + 1.54 * 0.983, y: c2Pos.y + 1.54 * 0.182, z: 0
+      });
+      b.b(c, o1, 2); b.b(c, cm1); b.b(c, o2); b.b(o2, c2); b.b(c2, cm2);
+      b.h3(cm1, c, [0, 0, 1]); b.h2sp3(c2, o2, cm2); b.h3(cm2, c2, [0, 0, 1]);
+      return mol('乙酸乙酯', '酯', 'C₄H₈O₂', 'CH₃COOCH₂CH₃', [0, 0, 1], b);
+    })(),
+
+    phenol: (function () {
+      var b = new B(), cs = [], i, a;
+      for (i = 0; i < 6; i++) {
+        a = i * Math.PI / 3;
+        cs.push(b.a('C', { x: 1.39 * Math.cos(a), y: 1.39 * Math.sin(a), z: 0 }));
+      }
+      for (i = 0; i < 6; i++) b.b(cs[i], cs[(i + 1) % 6], i % 2 === 0 ? 2 : 1);
+      for (i = 1; i < 6; i++) {
+        a = i * Math.PI / 3;
+        var h = b.a('H', { x: 2.48 * Math.cos(a), y: 2.48 * Math.sin(a), z: 0 });
+        b.b(cs[i], h);
+      }
+      var o = b.a('O', { x: 2.75, y: 0, z: 0 });
+      b.b(cs[0], o); b.hO(o, cs[0], [0, 0, 1]);
+      return mol('苯酚', '酚', 'C₆H₆O', 'C₆H₅OH', [0, 0, 1], b);
+    })(),
+
+    // ---------- 选择性必修二（物质结构与性质）典型分子 ----------
+    hydrogen: (function () {
+      var b = new B();
+      var h1 = b.a('H', { x: -0.37, y: 0, z: 0 });
+      var h2 = b.a('H', { x: 0.37, y: 0, z: 0 });
+      b.b(h1, h2);
+      return mol('氢气', '单质', 'H₂', 'H—H', [0, 0, 1], b);
+    })(),
+
+    nitrogen: (function () {
+      var b = new B();
+      var n1 = b.a('N', { x: -0.55, y: 0, z: 0 });
+      var n2 = b.a('N', { x: 0.55, y: 0, z: 0 });
+      b.b(n1, n2, 3);
+      return mol('氮气', '单质', 'N₂', 'N≡N', [0, 0, 1], b);
+    })(),
+
+    oxygen: (function () {
+      var b = new B();
+      var o1 = b.a('O', { x: -0.605, y: 0, z: 0 });
+      var o2 = b.a('O', { x: 0.605, y: 0, z: 0 });
+      b.b(o1, o2, 2);
+      return mol('氧气', '单质', 'O₂', 'O=O', [0, 0, 1], b);
+    })(),
+
+    chlorine: (function () {
+      var b = new B();
+      var c1 = b.a('Cl', { x: -0.995, y: 0, z: 0 });
+      var c2 = b.a('Cl', { x: 0.995, y: 0, z: 0 });
+      b.b(c1, c2);
+      return mol('氯气', '单质', 'Cl₂', 'Cl—Cl', [0, 0, 1], b);
+    })(),
+
+    whitePhosphorus: (function () {
+      var b = new B(), s = 2.21 / (2 * Math.sqrt(2)), ps = [];
+      [[1,1,1], [1,-1,-1], [-1,1,-1], [-1,-1,1]].forEach(function (d) {
+        ps.push(b.a('P', { x: s * d[0], y: s * d[1], z: s * d[2] }));
+      });
+      for (var i = 0; i < 4; i++) {
+        for (var j = i + 1; j < 4; j++) b.b(ps[i], ps[j]);
+      }
+      return mol('白磷', '单质', 'P₄', 'P₄（正四面体）', null, b);
+    })(),
+
+    hydrogenChloride: (function () {
+      var b = new B();
+      var h = b.a('H', { x: -0.635, y: 0, z: 0 });
+      var cl = b.a('Cl', { x: 0.635, y: 0, z: 0 });
+      b.b(h, cl);
+      return mol('氯化氢', '氢化物', 'HCl', 'H—Cl', [0, 0, 1], b);
+    })(),
+
+    hydrogenFluoride: (function () {
+      var b = new B();
+      var h = b.a('H', { x: -0.46, y: 0, z: 0 });
+      var f = b.a('F', { x: 0.46, y: 0, z: 0 });
+      b.b(h, f);
+      return mol('氟化氢', '氢化物', 'HF', 'H—F', [0, 0, 1], b);
+    })(),
+
+    ammonia: (function () {
+      var b = new B();
+      var n = b.a('N', { x: 0, y: 0, z: 0 });
+      var ct = Math.cos(68.1 * Math.PI / 180) * 1.01;
+      var st = Math.sin(68.1 * Math.PI / 180) * 1.01;
+      for (var k = 0; k < 3; k++) {
+        var a = k * 2 * Math.PI / 3;
+        var h = b.a('H', { x: st * Math.cos(a), y: st * Math.sin(a), z: -ct });
+        b.b(n, h);
+      }
+      return mol('氨', '氢化物', 'NH₃', 'NH₃（三角锥形）', null, b);
+    })(),
+
+    carbonDioxide: (function () {
+      var b = new B();
+      var c = b.a('C', { x: 0, y: 0, z: 0 });
+      var o1 = b.a('O', { x: -1.16, y: 0, z: 0 });
+      var o2 = b.a('O', { x: 1.16, y: 0, z: 0 });
+      b.b(c, o1, 2); b.b(c, o2, 2);
+      return mol('二氧化碳', '氧化物', 'CO₂', 'O=C=O', [0, 0, 1], b);
+    })(),
+
+    water: (function () {
+      var b = new B();
+      var o = b.a('O', { x: 0, y: 0, z: 0 });
+      var ps = bent2(0.96, 104.5);
+      var h1 = b.a('H', ps[0]), h2 = b.a('H', ps[1]);
+      b.b(o, h1); b.b(o, h2);
+      return mol('水', '氧化物', 'H₂O', 'H₂O（V 形）', [0, 0, 1], b);
+    })(),
+
+    sulfurDioxide: (function () {
+      var b = new B();
+      var s = b.a('S', { x: 0, y: 0, z: 0 });
+      var ps = bent2(1.43, 119);
+      var o1 = b.a('O', ps[0]), o2 = b.a('O', ps[1]);
+      b.b(s, o1, 2); b.b(s, o2, 2);
+      return mol('二氧化硫', '氧化物', 'SO₂', 'O=S=O（V 形）', [0, 0, 1], b);
+    })(),
+
+    boronTrifluoride: (function () {
+      var b = new B();
+      var bo = b.a('B', { x: 0, y: 0, z: 0 });
+      for (var k = 0; k < 3; k++) {
+        var a = k * 2 * Math.PI / 3;
+        var f = b.a('F', { x: 1.31 * Math.cos(a), y: 1.31 * Math.sin(a), z: 0 });
+        b.b(bo, f);
+      }
+      return mol('三氟化硼', '卤化物', 'BF₃', 'BF₃（平面三角形）', [0, 0, 1], b);
+    })(),
+
+    berylliumChloride: (function () {
+      var b = new B();
+      var be = b.a('Be', { x: 0, y: 0, z: 0 });
+      var c1 = b.a('Cl', { x: -1.75, y: 0, z: 0 });
+      var c2 = b.a('Cl', { x: 1.75, y: 0, z: 0 });
+      b.b(be, c1); b.b(be, c2);
+      return mol('氯化铍', '卤化物', 'BeCl₂', 'Cl—Be—Cl（直线形）', [0, 0, 1], b);
+    })(),
+
+    carbonTetrachloride: (function () {
+      var b = new B();
+      var c = b.a('C', { x: 0, y: 0, z: 0 });
+      [[1,1,1], [1,-1,-1], [-1,1,-1], [-1,-1,1]].forEach(function (d) {
+        var len = Math.sqrt(3);
+        var cl = b.a('Cl', {
+          x: 1.77 * d[0] / len, y: 1.77 * d[1] / len, z: 1.77 * d[2] / len
+        });
+        b.b(c, cl);
+      });
+      return mol('四氯化碳', '卤代烃', 'CCl₄', 'CCl₄（正四面体）', null, b);
+    })()
+  };
+
+  // 下拉菜单的分组顺序（最后一项“其他”自动收纳未列入上述类别的分子）
+  var CATEGORIES = [
+    '烷烃', '环烷烃', '烯烃', '二烯烃', '炔烃', '芳香烃', '卤代烃', '醇', '酚',
+    '醛', '酮', '羧酸', '酯', '糖类',
+    '单质', '氢化物', '氧化物', '卤化物', '其它无机', '其他'
+  ];
+
+  var TOL = 0.05;       // 共面 / 共线判定容差（Å）
+  var STICK_R = 0.085;  // 键棍半径
+
+  // ---------- Three.js 场景 ----------
+  var viewport = document.getElementById('viewport');
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0xf1f5f9, 1);
+  viewport.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.58));
+  var keyLight = new THREE.DirectionalLight(0xffffff, 0.70);
+  keyLight.position.set(5, 8, 7);
+  scene.add(keyLight);
+  var fillLight = new THREE.DirectionalLight(0xffffff, 0.25);
+  fillLight.position.set(-6, -3, -5);
+  scene.add(fillLight);
+
+  var moleculeGroup = new THREE.Group();
+  var helperGroup = new THREE.Group();
+  scene.add(moleculeGroup);
+  scene.add(helperGroup);
+
+  var currentKey = 'methane';
+  var currentMode = 'ball';   // 'ball' | 'space'
+  var coplanarOn = false;
+  var collinearOn = false;
+  var invariantOn = false;
+  var dynamicOn = false;
+  var lastCoplanar = null;
+  var lastCollinear = null;
+  var lastInvariant = null;
+
+  // 动态演示：可旋转基团、原子/键的网格引用、当前动画坐标
+  var animGroups = [];
+  var atomMeshes = [];
+  var bondMeshes = [];
+  var animatedAtoms = null;
+  var currentDegree = null;
+  var currentBonds = null;
+  var animTheta = 0;
+
+  var camTheta = 0.65, camPhi = 1.15, camRadius = 8;
+  var minRadius = 2, maxRadius = 40;
+
+  function updateCamera() {
+    camera.position.set(
+      camRadius * Math.sin(camPhi) * Math.sin(camTheta),
+      camRadius * Math.cos(camPhi),
+      camRadius * Math.sin(camPhi) * Math.cos(camTheta)
+    );
+    camera.lookAt(0, 0, 0);
+  }
+
+  function fitCamera(atoms, mode) {
+    var maxR = 0;
+    atoms.forEach(function (a) {
+      var r = (mode === 'space') ? ELEMENT[a.el].vdw : ELEMENT[a.el].ball;
+      var d = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) + r;
+      if (d > maxR) maxR = d;
+    });
+    var fov = camera.fov * Math.PI / 180;
+    camRadius = Math.max(maxR / Math.sin(fov / 2) * 1.15, 2.2);
+    minRadius = camRadius * 0.4;
+    maxRadius = camRadius * 6;
+  }
+
+  function resize() {
+    var w = viewport.clientWidth, h = viewport.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- 几何辅助 ----------
+  function v3(a) { return new THREE.Vector3(a.x, a.y, a.z); }
+
+  function labelsOf(atoms) {
+    var count = {};
+    return atoms.map(function (a) {
+      count[a.el] = (count[a.el] || 0) + 1;
+      return a.el + count[a.el];
+    });
+  }
+
+  function degreesOf(m) {
+    var d = new Array(m.atoms.length).fill(0);
+    m.bonds.forEach(function (b) { d[b[0]]++; d[b[1]]++; });
+    return d;
+  }
+
+  // 找出可绕单键自由旋转的基团：甲基（C—C）与羟基（O—H）
+  function buildAnimGroups(m, atoms) {
+    var neighbors = atoms.map(function () { return []; });
+    m.bonds.forEach(function (b) {
+      if (b[2] > 1) return;              // 多重键不可自由旋转
+      neighbors[b[0]].push(b[1]);
+      neighbors[b[1]].push(b[0]);
+    });
+    var groups = [];
+    function addGroup(pivot, axisNeighbor, members, speed) {
+      var axis = V2(atoms[axisNeighbor]).sub(V2(atoms[pivot])).normalize();
+      groups.push({
+        pivot: pivot,
+        axis: axis,
+        members: members,
+        local: members.map(function (i) { return V2(atoms[i]).sub(V2(atoms[pivot])); }),
+        speed: speed
+      });
+    }
+    atoms.forEach(function (a, i) {
+      var ns = neighbors[i];
+      var heavy = ns.filter(function (j) { return atoms[j].el !== 'H'; });
+      var hyd = ns.filter(function (j) { return atoms[j].el === 'H'; });
+      if (a.el === 'C' && ns.length === 4 && heavy.length === 1 && hyd.length === 3) {
+        addGroup(i, heavy[0], hyd, 0.9);   // —CH3
+      } else if (a.el === 'O' && ns.length === 2 && heavy.length === 1 && hyd.length === 1) {
+        addGroup(i, heavy[0], hyd, 0.7);   // —O—H
+      }
+    });
+    return groups;
+  }
+
+  function betterSet(a, b, degree, atoms) {
+    if (!b) return true;
+    if (a.length !== b.length) return a.length > b.length;
+    function sum(arr, f) { return arr.reduce(function (s, i) { return s + f(i); }, 0); }
+    var da = sum(a, function (i) { return degree[i] || 0; });
+    var db = sum(b, function (i) { return degree[i] || 0; });
+    if (da !== db) return da > db;
+    var za = sum(a, function (i) { return ELEMENT[atoms[i].el].z; });
+    var zb = sum(b, function (i) { return ELEMENT[atoms[i].el].z; });
+    if (za !== zb) return za > zb;
+    return a.join(',') < b.join(',');
+  }
+
+  // 最多共面：先保证共面碳原子数最多，再在此前提下让总原子数最多
+  function betterCarbonSet(a, b, degree, atoms) {
+    if (!b) return true;
+    var ca = a.filter(function (i) { return atoms[i].el === 'C'; }).length;
+    var cb = b.filter(function (i) { return atoms[i].el === 'C'; }).length;
+    if (ca !== cb) return ca > cb;
+    if (a.length !== b.length) return a.length > b.length;
+    function sum(arr, f) { return arr.reduce(function (s, i) { return s + f(i); }, 0); }
+    var da = sum(a, function (i) { return degree[i] || 0; });
+    var db = sum(b, function (i) { return degree[i] || 0; });
+    if (da !== db) return da > db;
+    var za = sum(a, function (i) { return ELEMENT[atoms[i].el].z; });
+    var zb = sum(b, function (i) { return ELEMENT[atoms[i].el].z; });
+    if (za !== zb) return za > zb;
+    return a.join(',') < b.join(',');
+  }
+
+  // 枚举所有三点确定的平面，按“碳最多 → 总原子最多”取最优的一组
+  function analyzeCoplanar(atoms, degree) {
+    var pts = atoms.map(v3);
+    var best = null;
+    for (var i = 0; i < pts.length; i++) {
+      for (var j = i + 1; j < pts.length; j++) {
+        for (var k = j + 1; k < pts.length; k++) {
+          var n = new THREE.Vector3().subVectors(pts[j], pts[i])
+            .cross(new THREE.Vector3().subVectors(pts[k], pts[i]));
+          if (n.lengthSq() < 1e-10) continue;     // 三点共线，不能定平面
+          n.normalize();
+          var members = [];
+          for (var t = 0; t < pts.length; t++) {
+            if (Math.abs(new THREE.Vector3().subVectors(pts[t], pts[i]).dot(n)) < TOL) members.push(t);
+          }
+          if (betterCarbonSet(members, best && best.indices, degree, atoms)) {
+            best = { indices: members, normal: n.clone(), point: pts[i].clone() };
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  // 枚举所有两点确定的直线，取容差内原子数最多的一组
+  function analyzeCollinear(atoms, degree) {
+    var pts = atoms.map(v3);
+    var best = null;
+    for (var i = 0; i < pts.length; i++) {
+      for (var j = i + 1; j < pts.length; j++) {
+        var d = new THREE.Vector3().subVectors(pts[j], pts[i]);
+        if (d.lengthSq() < 1e-10) continue;
+        d.normalize();
+        var members = [];
+        for (var t = 0; t < pts.length; t++) {
+          if (new THREE.Vector3().subVectors(pts[t], pts[i]).cross(d).length() < TOL) members.push(t);
+        }
+        if (betterSet(members, best && best.indices, degree, atoms)) {
+          best = { indices: members, dir: d.clone(), point: pts[i].clone() };
+        }
+      }
+    }
+    return best;
+  }
+
+  // 一定共面：只取由结构本身决定、不受单键旋转影响的原子。
+  // 规则：含多重键（双键或三键）的原子为刚性中心，连同其直接成键原子
+  // 归入同一刚性平面集合；按连通关系合并，取原子数最多、碳最多的一组。
+  function analyzeInvariant(atoms, bonds) {
+    // 全原子共面（如 BF3 平面三角形、BeCl2 直线形、水、CO2 等）直接整体返回
+    var allPlanar = atoms.every(function (a) { return Math.abs(a.z) < 1e-6; });
+    if (allPlanar && atoms.length >= 3) {
+      return {
+        indices: atoms.map(function (_, i) { return i; }),
+        normal: new THREE.Vector3(0, 0, 1),
+        point: v3(atoms[0])
+      };
+    }
+    var center = {};
+    bonds.forEach(function (b) {
+      if (b[2] >= 2) { center[b[0]] = true; center[b[1]] = true; }
+    });
+    var included = {};
+    Object.keys(center).forEach(function (i) { included[i] = true; });
+    bonds.forEach(function (b) {
+      if (center[b[0]] || center[b[1]]) { included[b[0]] = true; included[b[1]] = true; }
+    });
+
+    var visited = {}, comps = [];
+    Object.keys(included).forEach(function (s) {
+      var start = +s;
+      if (visited[start]) return;
+      var comp = [], stack = [start];
+      visited[start] = true;
+      while (stack.length) {
+        var x = stack.pop();
+        comp.push(x);
+        bonds.forEach(function (b) {
+          var y = -1;
+          if (b[0] === x) y = b[1];
+          else if (b[1] === x) y = b[0];
+          if (y >= 0 && included[y] && !visited[y]) { visited[y] = true; stack.push(y); }
+        });
+      }
+      comp.sort(function (a, b) { return a - b; });
+      comps.push(comp);
+    });
+
+    comps.sort(function (a, b) {
+      if (a.length !== b.length) return b.length - a.length;
+      var ca = a.filter(function (i) { return atoms[i].el === 'C'; }).length;
+      var cb = b.filter(function (i) { return atoms[i].el === 'C'; }).length;
+      if (ca !== cb) return cb - ca;
+      return a.join(',') < b.join(',') ? -1 : 1;
+    });
+    var best = comps.length ? comps[0] : [];
+    if (best.length < 3) return null;   // 无刚性共面结构（如烷烃、环己烷）
+
+    var normal = null;
+    for (var i = 0; i < best.length - 2 && !normal; i++) {
+      for (var j = i + 1; j < best.length - 1 && !normal; j++) {
+        for (var k = j + 1; k < best.length && !normal; k++) {
+          var n = new THREE.Vector3().subVectors(v3(atoms[best[j]]), v3(atoms[best[i]]))
+            .cross(new THREE.Vector3().subVectors(v3(atoms[best[k]]), v3(atoms[best[i]])));
+          if (n.lengthSq() > 1e-8) normal = n.normalize();
+        }
+      }
+    }
+    if (!normal) normal = new THREE.Vector3(0, 0, 1);   // 全共线时取 z=0 平面
+    return { indices: best, normal: normal, point: v3(atoms[best[0]]) };
+  }
+
+  // ---------- 建模 ----------
+  function clearGroup(group) {
+    while (group.children.length) {
+      var obj = group.children[0];
+      group.remove(obj);
+      obj.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach(function (m) { m.dispose(); });
+          else o.material.dispose();
+        }
+      });
+    }
+  }
+
+  function buildAtom(el, radius, highlighted) {
+    var mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 32, 24),
+      new THREE.MeshPhongMaterial({ color: ELEMENT[el].color, shininess: 24, specular: 0x222222 })
+    );
+    if (highlighted) {
+      // 用外层背面球做光晕描边，保留原子本身的元素配色
+      var halo = new THREE.Mesh(
+        new THREE.SphereGeometry(radius * 1.18, 24, 18),
+        new THREE.MeshBasicMaterial({
+          color: 0xffb703, transparent: true, opacity: 0.38,
+          side: THREE.BackSide, depthWrite: false
+        })
+      );
+      mesh.add(halo);
+    }
+    return mesh;
+  }
+
+  function buildBond(p1, p2, order, normal, a, b) {
+    var dir = new THREE.Vector3().subVectors(p2, p1);
+    var len = dir.length();
+    dir.normalize();
+    var offsets = [new THREE.Vector3()];
+    if (order >= 2) {
+      var side;
+      if (normal) {
+        side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(normal[0], normal[1], normal[2]));
+      } else {
+        side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0));
+      }
+      if (side.lengthSq() < 1e-8) side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(1, 0, 0));
+      side.normalize().multiplyScalar(STICK_R * 1.4);
+      if (order === 2) {
+        offsets = [side.clone().negate(), side.clone()];
+      } else {
+        // 三键：三根棍沿键轴呈 120° 分布
+        var side2 = new THREE.Vector3().crossVectors(dir, side).normalize().multiplyScalar(STICK_R * 1.4);
+        offsets = [];
+        for (var k = 0; k < 3; k++) {
+          var ang = k * 2 * Math.PI / 3;
+          offsets.push(side.clone().multiplyScalar(Math.cos(ang))
+            .addScaledVector(side2, Math.sin(ang)));
+        }
+      }
+    }
+    offsets.forEach(function (off) {
+      var geo = new THREE.CylinderGeometry(STICK_R, STICK_R, len, 16);
+      var mat = new THREE.MeshPhongMaterial({ color: 0x9aa3ad, shininess: 30, specular: 0x333333 });
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(p1).add(p2).multiplyScalar(0.5).add(off);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      bondMeshes.push({ mesh: mesh, a: a, b: b, off: off.clone(), baseLen: len });
+      moleculeGroup.add(mesh);
+    });
+  }
+
+  function addPlaneHelper(result, atoms) {
+    var pts = result.indices.map(function (i) { return v3(atoms[i]); });
+    var centroid = pts.reduce(function (s, p) { return s.add(p); }, new THREE.Vector3())
+      .divideScalar(pts.length);
+    var maxD = 0;
+    pts.forEach(function (p) { maxD = Math.max(maxD, p.distanceTo(centroid)); });
+    var size = Math.max(maxD * 2.05, 1.5);
+    var geo = new THREE.PlaneGeometry(size, size);
+    var mat = new THREE.MeshBasicMaterial({
+      color: 0xffb703, transparent: true, opacity: 0.16,
+      side: THREE.DoubleSide, depthWrite: false
+    });
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(centroid);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), result.normal);
+    helperGroup.add(mesh);
+  }
+
+  function addLineHelper(result, atoms) {
+    var pts = result.indices.map(function (i) { return v3(atoms[i]); });
+    var min = Infinity, max = -Infinity;
+    pts.forEach(function (p) {
+      var t = new THREE.Vector3().subVectors(p, result.point).dot(result.dir);
+      min = Math.min(min, t); max = Math.max(max, t);
+    });
+    var pad = Math.max((max - min) * 0.15, 0.3);
+    var a = result.point.clone().addScaledVector(result.dir, min - pad);
+    var b = result.point.clone().addScaledVector(result.dir, max + pad);
+    var geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+    var mat = new THREE.LineDashedMaterial({ color: 0xf59e0b, dashSize: 0.18, gapSize: 0.09 });
+    var line = new THREE.Line(geo, mat);
+    line.computeLineDistances();
+    helperGroup.add(line);
+  }
+
+  // ---------- 界面 ----------
+  var infoName = document.getElementById('infoName');
+  var infoCategory = document.getElementById('infoCategory');
+  var infoFormula = document.getElementById('infoFormula');
+  var infoStructural = document.getElementById('infoStructural');
+  var analysisText = document.getElementById('analysisText');
+
+  function updateInfo(labels, atoms) {
+    var m = MOLECULES[currentKey];
+    infoName.textContent = m.name;
+    infoCategory.textContent = m.category || '其他';
+    infoFormula.textContent = m.formula;
+    infoStructural.textContent = m.structural;
+    var html = '';
+    if (lastCoplanar) {
+      var cCount = lastCoplanar.indices.filter(function (i) {
+        return atoms[i].el === 'C';
+      }).length;
+      html += '<b>最多共面：</b>' + lastCoplanar.indices.length + ' 个（'
+        + lastCoplanar.indices.map(function (i) { return labels[i]; }).join('、') + '）'
+        + '，其中碳原子 ' + cCount + ' 个<br>'
+        + '<span class="tip">先使共面碳原子最多，再使总原子最多。</span><br>';
+    }
+    if (lastCollinear) {
+      html += '<b>最多共线：</b>' + lastCollinear.indices.length + ' 个（'
+        + lastCollinear.indices.map(function (i) { return labels[i]; }).join('、') + '）';
+      if (lastCollinear.indices.length === 2) {
+        html += '<br><span class="tip">提示：任意两个原子总是共线。</span>';
+      }
+    }
+    if (invariantOn) {
+      var sorted = lastInvariant ? lastInvariant.indices.slice().sort(function (a, b) {
+        var ca = atoms[a].el === 'C' ? 0 : 1;
+        var cb = atoms[b].el === 'C' ? 0 : 1;
+        if (ca !== cb) return ca - cb;
+        return a - b;
+      }) : [];
+      html = lastInvariant
+        ? '<b>一定共面：</b>' + sorted.length + ' 个（'
+          + sorted.map(function (i) { return labels[i]; }).join('、') + '）'
+          + '<br><span class="tip">不受单键旋转影响。</span>'
+        : '<b>一定共面：</b>无（分子中不存在由结构决定的刚性共面结构）';
+    }
+    if (!coplanarOn && !collinearOn && !invariantOn) {
+      html = '共面 / 共线 / 一定共面分析：未开启';
+    }
+    if (dynamicOn && !animGroups.length) {
+      html += '<br><span class="tip">该分子没有可自由旋转的甲基或羟基。</span>';
+    }
+    analysisText.innerHTML = html;
+  }
+
+  function rebuild(resetCamera) {
+    clearGroup(moleculeGroup);
+    clearGroup(helperGroup);
+
+    var m = MOLECULES[currentKey];
+    var atoms = m.atoms;
+    var labels = labelsOf(atoms);
+    var degree = degreesOf(m);
+
+    atomMeshes = [];
+    bondMeshes = [];
+    animatedAtoms = atoms.map(function (a) { return { el: a.el, x: a.x, y: a.y, z: a.z }; });
+    currentDegree = degree;
+    currentBonds = m.bonds;
+    animGroups = buildAnimGroups(m, atoms);
+    animTheta = 0;
+
+    lastCoplanar = coplanarOn ? analyzeCoplanar(atoms, degree) : null;
+    lastCollinear = collinearOn ? analyzeCollinear(atoms, degree) : null;
+    lastInvariant = invariantOn ? analyzeInvariant(atoms, m.bonds) : null;
+
+    var highlighted = {};
+    if (lastCoplanar) lastCoplanar.indices.forEach(function (i) { highlighted[i] = true; });
+    if (lastCollinear) lastCollinear.indices.forEach(function (i) { highlighted[i] = true; });
+    if (lastInvariant) lastInvariant.indices.forEach(function (i) { highlighted[i] = true; });
+
+    atoms.forEach(function (a, i) {
+      var radius = (currentMode === 'space') ? ELEMENT[a.el].vdw : ELEMENT[a.el].ball;
+      var atomMesh = buildAtom(a.el, radius, !!highlighted[i]);
+      atomMesh.position.set(a.x, a.y, a.z);
+      atomMesh.userData.index = i;
+      atomMeshes.push(atomMesh);
+      moleculeGroup.add(atomMesh);
+    });
+
+    if (currentMode === 'ball') {
+      m.bonds.forEach(function (b) {
+        buildBond(v3(atoms[b[0]]), v3(atoms[b[1]]), b[2], m.normal, b[0], b[1]);
+      });
+    }
+    if (lastCoplanar) addPlaneHelper(lastCoplanar, atoms);
+    if (lastCollinear) addLineHelper(lastCollinear, atoms);
+    if (lastInvariant) addPlaneHelper(lastInvariant, atoms);
+
+    if (resetCamera) fitCamera(atoms, currentMode);
+    updateCamera();
+    updateInfo(labels, atoms);
+  }
+
+  // ---------- 下拉菜单 ----------
+  var moleculeSelect = document.getElementById('moleculeSelect');
+  var modeSelect = document.getElementById('modeSelect');
+  var analysisSelect = document.getElementById('analysisSelect');
+
+  // 按类别生成 optgroup；未列入 CATEGORIES 的分子归入“其他”
+  var knownCategories = CATEGORIES.slice(0, -1);
+  CATEGORIES.forEach(function (cat) {
+    var keys = Object.keys(MOLECULES).filter(function (key) {
+      var c = MOLECULES[key].category || '其他';
+      return cat === '其他' ? knownCategories.indexOf(c) < 0 : c === cat;
+    });
+    if (!keys.length) return;
+    var group = document.createElement('optgroup');
+    group.label = cat;
+    keys.forEach(function (key) {
+      var option = document.createElement('option');
+      option.value = key;
+      option.textContent = MOLECULES[key].name;
+      group.appendChild(option);
+    });
+    moleculeSelect.appendChild(group);
+  });
+
+  moleculeSelect.addEventListener('change', function () {
+    currentKey = this.value;
+    rebuild(true);
+  });
+  modeSelect.addEventListener('change', function () {
+    currentMode = this.value;
+    rebuild(true);
+  });
+  analysisSelect.addEventListener('change', function () {
+    var v = this.value;
+    coplanarOn = (v === 'coplanar');
+    collinearOn = (v === 'collinear');
+    invariantOn = (v === 'invariant');
+    rebuild(false);
+  });
+
+  var dynamicBtn = document.getElementById('dynamicBtn');
+  dynamicBtn.addEventListener('click', function () {
+    dynamicOn = !dynamicOn;
+    dynamicBtn.classList.toggle('active', dynamicOn);
+    if (dynamicOn && analysisSelect.value === 'off') {
+      analysisSelect.value = 'coplanar';
+      coplanarOn = true; collinearOn = false; invariantOn = false;
+    }
+    rebuild(false);
+  });
+
+  // ---------- 鼠标交互 ----------
+  var canvas = renderer.domElement;
+  var dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', function (e) {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    if (canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 某些浏览器/合成事件不支持时忽略 */ }
+    }
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    camTheta -= dx * 0.008;
+    camPhi = Math.max(0.08, Math.min(Math.PI - 0.08, camPhi - dy * 0.008));
+    updateCamera();
+  });
+  canvas.addEventListener('pointerup', function () { dragging = false; });
+  canvas.addEventListener('pointercancel', function () { dragging = false; });
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    camRadius = Math.max(minRadius, Math.min(maxRadius, camRadius * (1 + e.deltaY * 0.0012)));
+    updateCamera();
+  }, { passive: false });
+
+  // ---------- 动态旋转 ----------
+  function applyAnimation(dt, redraw) {
+    if (!dynamicOn || !animGroups.length || !animatedAtoms) return;
+    animTheta += dt * 0.001;
+    var pivot = new THREE.Vector3();
+    animGroups.forEach(function (g) {
+      var q = new THREE.Quaternion().setFromAxisAngle(g.axis, animTheta * g.speed);
+      pivot.copy(V2(animatedAtoms[g.pivot]));
+      g.members.forEach(function (idx, k) {
+        var p = g.local[k].clone().applyQuaternion(q).add(pivot);
+        animatedAtoms[idx].x = p.x;
+        animatedAtoms[idx].y = p.y;
+        animatedAtoms[idx].z = p.z;
+        if (atomMeshes[idx]) atomMeshes[idx].position.copy(p);
+      });
+    });
+    bondMeshes.forEach(function (rec) {
+      var p1 = V2(animatedAtoms[rec.a]), p2 = V2(animatedAtoms[rec.b]);
+      var d = p2.clone().sub(p1);
+      var len = d.length();
+      if (len < 1e-6) return;
+      d.normalize();
+      rec.mesh.position.copy(p1).add(p2).multiplyScalar(0.5).add(rec.off);
+      rec.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+      rec.mesh.scale.y = len / rec.baseLen;
+    });
+    if (!redraw) return;
+    lastCoplanar = coplanarOn ? analyzeCoplanar(animatedAtoms, currentDegree) : null;
+    lastCollinear = collinearOn ? analyzeCollinear(animatedAtoms, currentDegree) : null;
+    lastInvariant = invariantOn ? analyzeInvariant(animatedAtoms, currentBonds) : null;
+    clearGroup(helperGroup);
+    if (lastCoplanar) addPlaneHelper(lastCoplanar, animatedAtoms);
+    if (lastCollinear) addLineHelper(lastCollinear, animatedAtoms);
+    if (lastInvariant) addPlaneHelper(lastInvariant, animatedAtoms);
+    updateInfo(labelsOf(animatedAtoms), animatedAtoms);
+  }
+
+  // ---------- 启动 ----------
+  moleculeSelect.value = currentKey;
+  modeSelect.value = currentMode;
+  analysisSelect.value = 'off';
+  resize();
+  rebuild(true);
+
+  var lastFrameTime = 0, frameCount = 0;
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (!lastFrameTime) lastFrameTime = now || 0;
+    var dt = Math.min(now ? now - lastFrameTime : 0, 50);   // 切后台回来时避免瞬间大角度跳跃
+    lastFrameTime = now || 0;
+    if (dynamicOn) {
+      frameCount++;
+      applyAnimation(dt, frameCount % 3 === 0);
+    }
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
